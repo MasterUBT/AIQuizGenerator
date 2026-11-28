@@ -6,6 +6,10 @@
     <meta name="description" content="Generate and take a ten-question quiz with Gemini.">
     <title>{% block title %}AI Quiz Generator{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='light-theme.css') }}">
+    <script>
+      try { if (localStorage.getItem("theme") !== "dark") document.documentElement.dataset.theme = "light"; } catch (e) {}
+    </script>
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   </head>
   <body>
@@ -17,9 +21,8 @@
           <small>Local browser edition</small>
         </span>
       </a>
-      <div class="status-chip">
-        <span class="status-dot" aria-hidden="true"></span>
-        Gemini connected server-side
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle>Switch theme</button>
       </div>
     </header>
 

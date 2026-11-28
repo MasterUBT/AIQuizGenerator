@@ -187,12 +187,12 @@ def test_complete_quiz_shows_score_and_downloads_review(
     assert b"Needs review" in response.data
     assert sample_payload["questions"][0]["explanation"].encode() in response.data
 
-    download = client.get(f"/result/{token}/review.md")
+    download = client.get(f"/result/{token}/review.txt")
     assert download.status_code == 200
-    assert download.mimetype == "text/markdown"
+    assert download.mimetype == "text/plain"
     assert b"Score: 9/10" in download.data
     assert (
-        b'attachment; filename="quiz-review.md"'
+        b'attachment; filename="quiz-review.txt"'
         in download.headers["Content-Disposition"].encode()
     )
 

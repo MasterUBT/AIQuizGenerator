@@ -56,7 +56,7 @@ def test_main_completes_quiz_and_exports_without_api_key(
     content = path.read_text(encoding="utf-8")
     assert "Score: 9/10" in content
     assert sample_payload["questions"][0]["explanation"] in content
-    assert "## Question 2\n" not in content
+    assert "Question 2\n" not in content
 
 
 def test_main_accepts_custom_fixture(
@@ -189,7 +189,7 @@ def test_live_assembly_uses_user_input_and_exports_generated_quiz(
     assert "Final score: 9/10 (90%)" in output
     assert "Please enter A, B, C, or D." in output
     assert "file-test-key" not in output
-    assert "## Question 1\n" in destination.read_text(encoding="utf-8")
+    assert "Question 1\n" in destination.read_text(encoding="utf-8")
 
 
 def test_missing_api_key_has_actionable_error(

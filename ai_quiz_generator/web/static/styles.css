@@ -96,7 +96,6 @@ input[type="radio"] {
   font-size: 0.82rem;
 }
 
-.status-chip,
 .privacy-note,
 .review-summary {
   display: inline-flex;
@@ -108,14 +107,6 @@ input[type="radio"] {
   color: var(--muted);
   background: rgba(13, 27, 46, 0.7);
   font-size: 0.85rem;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 4px rgba(72, 214, 159, 0.12);
 }
 
 .page-shell {
@@ -855,7 +846,6 @@ textarea:focus {
     flex-direction: column;
   }
 
-  .status-chip,
   .privacy-note {
     align-self: flex-start;
   }

@@ -41,3 +41,18 @@ function updateQuizProgress() {
 
 quizForm?.addEventListener("change", updateQuizProgress);
 updateQuizProgress();
+
+const themeToggle = document.querySelector("[data-theme-toggle]");
+function updateThemeLabel() {
+  if (!themeToggle) return;
+  themeToggle.textContent =
+    document.documentElement.dataset.theme === "light" ? "Dark mode" : "Light mode";
+}
+themeToggle?.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  if (next === "light") document.documentElement.dataset.theme = "light";
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  updateThemeLabel();
+});
+updateThemeLabel();

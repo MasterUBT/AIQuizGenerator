@@ -1,4 +1,4 @@
-"""Export a completed quiz's incorrect answers as readable Markdown."""
+"""Export a completed quiz's incorrect answers as readable plain text."""
 
 from pathlib import Path
 
@@ -44,9 +44,9 @@ class QuizExporter:
             raise QuizExportError("The result does not match this quiz.")
 
         lines = [
-            f"# Quiz review: {quiz.topic}",
-            "",
+            f"QUIZ REVIEW: {quiz.topic}",
             f"Score: {result.score}/{result.total}",
+            "=" * 40,
             "",
         ]
         if not wrong_ids:
@@ -61,14 +61,14 @@ class QuizExporter:
             correct = question.correct_answer
             lines.extend(
                 [
-                    f"## Question {question.id}",
-                    "",
+                    f"Question {question.id}",
                     question.text,
                     "",
-                    f"**Your answer:** {selected} — {question.options[selected]}",
-                    f"**Correct answer:** {correct} — {question.options[correct]}",
+                    f"Your answer:    {selected} — {question.options[selected]}",
+                    f"Correct answer: {correct} — {question.options[correct]}",
+                    f"Explanation:    {question.explanation}",
                     "",
-                    f"**Explanation:** {question.explanation}",
+                    "-" * 40,
                     "",
                 ]
             )

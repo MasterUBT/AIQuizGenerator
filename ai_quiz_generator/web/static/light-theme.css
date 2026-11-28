@@ -1,0 +1,181 @@
+/* Experimental light theme, applied when <html data-theme="light">. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --line: #e2e7f0;
+  --text: #172033;
+  --muted: #5d6b82;
+  --blue: #4f46e5;
+  --blue-strong: #4338ca;
+  --cyan: #7c3aed;
+  --green: #16a34a;
+  --red: #dc2626;
+  --yellow: #d97706;
+  --shadow: 0 10px 30px rgba(23, 32, 51, 0.07);
+}
+
+[data-theme="light"] body {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(124, 58, 237, 0.10), transparent 30rem),
+    radial-gradient(circle at 95% 15%, rgba(79, 70, 229, 0.08), transparent 26rem),
+    var(--bg);
+}
+
+[data-theme="light"] .brand-mark {
+  color: #fff;
+  background: linear-gradient(145deg, #7c3aed, #4f46e5);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.28);
+}
+
+[data-theme="light"] .privacy-note,
+[data-theme="light"] .review-summary,
+[data-theme="light"] .progress-card,
+[data-theme="light"] .hero-points span {
+  color: var(--muted);
+  background: #fff;
+}
+
+[data-theme="light"] .process-card,
+[data-theme="light"] .generator-card,
+[data-theme="light"] .question-card,
+[data-theme="light"] .result-hero,
+[data-theme="light"] .review-card {
+  background: #fff;
+}
+
+[data-theme="light"] .process-card li > span,
+[data-theme="light"] .file-icon {
+  color: var(--blue);
+  background: #eef0ff;
+}
+
+[data-theme="light"] .mode-option > span,
+[data-theme="light"] input[type="text"],
+[data-theme="light"] textarea {
+  background: #f8f9fc;
+}
+
+[data-theme="light"] .mode-option input:checked + span {
+  border-color: var(--blue);
+  background: #eef0ff;
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+
+[data-theme="light"] .file-drop {
+  border-color: #c7cbf5;
+  background: #f7f7ff;
+}
+
+/* Answers: friendlier cards with a solid filled selection. */
+[data-theme="light"] .answer-option {
+  border-width: 2px;
+  color: var(--text);
+  background: #fff;
+  font-weight: 600;
+}
+
+[data-theme="light"] .answer-option:hover {
+  border-color: #c7cbf5;
+  background: #f7f7ff;
+}
+
+[data-theme="light"] .answer-letter {
+  color: var(--blue);
+  background: #eef0ff;
+}
+
+[data-theme="light"] .answer-option:has(input:checked) {
+  border-color: var(--blue);
+  color: #fff;
+  background: var(--blue);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+}
+
+[data-theme="light"] .answer-option input:checked + .answer-letter {
+  color: var(--blue);
+  background: #fff;
+}
+
+[data-theme="light"] .button-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.25);
+}
+
+[data-theme="light"] .button-secondary {
+  background: #fff;
+}
+
+[data-theme="light"] .progress-track,
+[data-theme="light"] .spinner {
+  background-color: #e8ebf3;
+}
+
+[data-theme="light"] .progress-track span {
+  background: linear-gradient(90deg, #7c3aed, #4f46e5);
+}
+
+[data-theme="light"] .submit-bar {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+[data-theme="light"] .alert-error {
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+[data-theme="light"] .alert-warning {
+  color: #92400e;
+  background: #fffbeb;
+}
+
+/* Results: clear green / red feedback. */
+[data-theme="light"] .score-ring {
+  background:
+    radial-gradient(circle closest-side, #fff 76%, transparent 77%),
+    conic-gradient(var(--green) calc(var(--score) * 1%), #e8ebf3 0);
+}
+
+[data-theme="light"] .review-correct {
+  border-left-width: 5px;
+}
+
+[data-theme="light"] .review-wrong {
+  border-left-width: 5px;
+}
+
+[data-theme="light"] .review-status span {
+  color: var(--green);
+}
+
+[data-theme="light"] .review-answers p {
+  background: #f8f9fc;
+}
+
+[data-theme="light"] .explanation {
+  color: var(--text);
+  background: #f3f4ff;
+}
+
+[data-theme="light"] .loading-overlay {
+  background: rgba(244, 246, 251, 0.85);
+}
+
+/* Theme toggle button (both themes). */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-toggle {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
