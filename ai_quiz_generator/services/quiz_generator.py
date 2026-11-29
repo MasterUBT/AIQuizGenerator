@@ -45,7 +45,7 @@ class QuizGenerator:
             raise QuizGenerationError("AI provider failed to generate a quiz") from exc
 
         try:
-            return self._parse_quiz(payload)
+            return self.parse_quiz(payload)
         except (TypeError, ValueError, KeyError) as exc:
             raise QuizGenerationError(
                 f"AI provider returned invalid quiz data: {exc}"
@@ -64,7 +64,7 @@ class QuizGenerator:
         return mode
 
     @staticmethod
-    def _parse_quiz(payload: object) -> Quiz:
+    def parse_quiz(payload: object) -> Quiz:
         if not isinstance(payload, Mapping):
             raise TypeError("quiz payload must be an object")
         if set(payload) != QUIZ_FIELDS:
