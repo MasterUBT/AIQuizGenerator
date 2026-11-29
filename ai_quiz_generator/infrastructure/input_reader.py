@@ -12,6 +12,9 @@ def read_lecture_file(path: str | Path) -> str:
     file_path = Path(path).expanduser()
     if file_path.suffix.lower() != ".txt":
         raise LectureInputError("Choose a .txt file.")
+    # Windows reports a directory as PermissionError, so check it explicitly.
+    if file_path.is_dir():
+        raise LectureInputError(f"Could not read lecture file: {file_path}")
 
     try:
         content = file_path.read_text(encoding="utf-8")

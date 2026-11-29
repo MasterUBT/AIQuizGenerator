@@ -185,7 +185,7 @@ def create_app(
             token=token,
         )
 
-    @app.get("/result/<token>/review.md")
+    @app.get("/result/<token>/review.txt")
     def download_review(token: str) -> Response:
         state = session_store.get(token)
         if state is None or state.result is None:
@@ -195,9 +195,9 @@ def create_app(
         content = exporter.render_wrong_answers(state.quiz, state.result)
         return Response(
             content,
-            mimetype="text/markdown",
+            mimetype="text/plain",
             headers={
-                "Content-Disposition": 'attachment; filename="quiz-review.md"',
+                "Content-Disposition": 'attachment; filename="quiz-review.txt"',
             },
         )
 

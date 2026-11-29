@@ -194,7 +194,7 @@ def test_mixed_score_and_export_can_retry_after_failure(
     assert existing.read_text(encoding="utf-8") == "Keep"
     content = destination.read_text(encoding="utf-8")
     assert "Score: 7/10" in content
-    assert content.count("## Question ") == 3
+    assert content.count("\nQuestion ") == 3
 
 
 def test_export_can_be_cancelled(sample_payload: dict[str, Any]) -> None:

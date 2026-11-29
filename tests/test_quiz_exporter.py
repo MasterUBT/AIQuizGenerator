@@ -34,14 +34,14 @@ def test_exports_exactly_the_incorrect_answers(
     assert ("No incorrect answers." in content) == (not wrong_ids)
     positions = []
     for question in sample_quiz.questions:
-        heading = f"## Question {question.id}\n"
+        heading = f"Question {question.id}\n"
         assert (heading in content) == (question.id in wrong_ids)
         if question.id in wrong_ids:
             selected = result.answers[question.id]
             correct = question.correct_answer
             assert question.text in content
-            assert f"**Your answer:** {selected} — {question.options[selected]}" in content
-            assert f"**Correct answer:** {correct} — {question.options[correct]}" in content
+            assert f"Your answer:    {selected} — {question.options[selected]}" in content
+            assert f"Correct answer: {correct} — {question.options[correct]}" in content
             assert question.explanation in content
             positions.append(content.index(heading))
     assert positions == sorted(positions)
