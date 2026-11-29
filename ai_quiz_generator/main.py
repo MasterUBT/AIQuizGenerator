@@ -19,6 +19,7 @@ from ai_quiz_generator.ai.gemini_provider import (
     GeminiProvider,
 )
 from ai_quiz_generator.ai.provider import AIProvider, AIProviderConfigurationError
+from ai_quiz_generator.ai.retrying_provider import RetryingProvider
 from ai_quiz_generator.cli.terminal_ui import TerminalUI
 from ai_quiz_generator.infrastructure.fixture_provider import FixtureProvider
 from ai_quiz_generator.infrastructure.quiz_exporter import QuizExporter
@@ -140,19 +141,17 @@ def _build_live_provider(
             "Could not configure Gemini. Check GEMINI_API_KEY and your environment."
         ) from exc
 
-    provider: AIProvider = GeminiProvider(
-        client=client,
-        model=settings.primary_model,
-        timeout=settings.timeout,
-    )
+    def gemini(model: str) -> AIProvider:
+        return RetryingProvider(
+            GeminiProvider(client=client, model=model, timeout=settings.timeout),
+            validate=QuizGenerator.parse_quiz,
+        )
+
+    provider: AIProvider = gemini(settings.primary_model)
     if settings.fallback_model is not None:
         provider = FallbackAIProvider(
             provider,
-            GeminiProvider(
-                client=client,
-                model=settings.fallback_model,
-                timeout=settings.timeout,
-            ),
+            gemini(settings.fallback_model),
             primary_name=settings.primary_model,
             fallback_name=settings.fallback_model,
             on_fallback=on_fallback,

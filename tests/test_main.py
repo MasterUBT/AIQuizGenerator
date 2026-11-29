@@ -386,6 +386,51 @@ def test_retryable_primary_failure_uses_fallback_model(
     assert "private remote detail" not in output
 
 
+def test_invalid_quiz_retries_same_model_before_fallback(
+    sample_payload: dict[str, Any],
+    isolate_local_configuration: Path,
+    fake_gemini: tuple[FakeGeminiClient, list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    isolate_local_configuration.write_text(
+        "GEMINI_API_KEY=test-key\n"
+        "GEMINI_MODEL=primary-model\n"
+        "GEMINI_FALLBACK_MODEL=fallback-model\n",
+        encoding="utf-8",
+    )
+    client = fake_gemini[0]
+    invalid = {**client.payload, "questions": client.payload["questions"][:9]}
+
+    def primary_returns_nine_questions(**kwargs: Any) -> object:
+        client.calls.append(kwargs)
+        payload = invalid if kwargs["model"] == "primary-model" else client.payload
+        return SimpleNamespace(output_text=json.dumps(payload))
+
+    client.interactions.create = primary_returns_nine_questions
+    responses = iter(
+        [
+            "1",
+            "Python",
+            *[q["correct_answer"] for q in sample_payload["questions"]],
+            "n",
+            "4",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt: next(responses))
+
+    assert main([]) == 0
+
+    assert [call["model"] for call in client.calls] == [
+        "primary-model",
+        "primary-model",
+        "fallback-model",
+    ]
+    output = capsys.readouterr().out
+    assert "primary-model failed: The AI returned an invalid quiz" in output
+    assert "Final score: 10/10 (100%)" in output
+
+
 @pytest.mark.parametrize("timeout", ["zero", "0", "-1"])
 def test_invalid_timeout_configuration_is_rejected(
     timeout: str,
