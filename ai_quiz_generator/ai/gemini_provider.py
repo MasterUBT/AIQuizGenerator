@@ -15,9 +15,9 @@ from ai_quiz_generator.ai.provider import (
     AIProviderResponseError,
 )
 
-DEFAULT_MODEL = "gemini-3.6-flash"
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
-DEFAULT_TIMEOUT_SECONDS = 20.0
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK_MODEL = "gemini-3.6-flash"
+DEFAULT_TIMEOUT_SECONDS = 30.0
 
 
 QUIZ_RESPONSE_SCHEMA: dict[str, Any] = {
