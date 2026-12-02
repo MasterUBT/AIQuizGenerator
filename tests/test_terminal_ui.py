@@ -177,9 +177,9 @@ def test_mixed_score_and_export_can_retry_after_failure(
     choices = correct_answers(sample_payload)
     for index in [0, 3, 6]:
         choices[index] = "b" if choices[index] == "a" else "a"
-    existing = tmp_path / "existing.md"
+    existing = tmp_path / "existing.txt"
     existing.write_text("Keep", encoding="utf-8")
-    destination = tmp_path / "review.md"
+    destination = tmp_path / "review.txt"
 
     _, output = run_ui(
         sample_payload,
