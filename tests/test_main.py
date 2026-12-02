@@ -42,7 +42,7 @@ def test_main_completes_quiz_and_exports_without_api_key(
 ) -> None:
     for name in ["GEMINI_API_KEY", "GOOGLE_API_KEY"]:
         monkeypatch.delenv(name, raising=False)
-    path = tmp_path / "review.md"
+    path = tmp_path / "review.txt"
     answers = [q["correct_answer"] for q in sample_payload["questions"]]
     answers[0] = "B" if answers[0] == "A" else "A"
     responses = iter(["1", "Python", *answers, "y", str(path), "4"])
@@ -163,7 +163,7 @@ def test_live_assembly_uses_user_input_and_exports_generated_quiz(
         lecture = tmp_path / "lecture.txt"
         lecture.write_text(source, encoding="utf-8")
         prefix = ["3", str(lecture)]
-    destination = tmp_path / "review.md"
+    destination = tmp_path / "review.txt"
     choices = [q["correct_answer"] for q in sample_payload["questions"]]
     choices[0] = "B" if choices[0] == "A" else "A"
     responses = iter(

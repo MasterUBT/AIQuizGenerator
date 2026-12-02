@@ -15,8 +15,8 @@ class QuizExporter:
 
     def export_wrong_answers(self, quiz: Quiz, result: QuizResult, path: str) -> None:
         output_path = Path(path).expanduser()
-        if output_path.suffix.lower() not in {".md", ".txt"}:
-            raise QuizExportError("Choose an export path ending in .md or .txt.")
+        if output_path.suffix.lower() != ".txt":
+            raise QuizExportError("Choose an export path ending in .txt.")
 
         content = self.render_wrong_answers(quiz, result)
         try:

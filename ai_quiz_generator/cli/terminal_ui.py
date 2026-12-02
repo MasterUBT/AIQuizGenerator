@@ -136,7 +136,7 @@ class TerminalUI:
             self._write("Please answer yes or no.")
 
         while True:
-            path = self._read("Export path (.txt or .md; Enter to cancel): ").strip()
+            path = self._read("Export path (.txt; Enter to cancel): ").strip()
             if not path:
                 self._write("Export cancelled.")
                 return
