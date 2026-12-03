@@ -117,6 +117,8 @@ def isolate_local_configuration(
         "GEMINI_MODEL",
         "GEMINI_FALLBACK_MODEL",
         "GEMINI_TIMEOUT_SECONDS",
+        "GROQ_API_KEY",
+        "GROQ_MODEL",
     ]:
         monkeypatch.delenv(name, raising=False)
     return env_file
@@ -384,6 +386,66 @@ def test_retryable_primary_failure_uses_fallback_model(
     assert "Trying fallback-model" in output
     assert "Final score: 10/10 (100%)" in output
     assert "private remote detail" not in output
+
+
+def test_groq_is_used_after_both_gemini_models_fail(
+    sample_payload: dict[str, Any],
+    isolate_local_configuration: Path,
+    fake_gemini: tuple[FakeGeminiClient, list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    isolate_local_configuration.write_text(
+        "GEMINI_API_KEY=test-key\n"
+        "GEMINI_MODEL=primary-model\n"
+        "GEMINI_FALLBACK_MODEL=fallback-model\n"
+        "GROQ_API_KEY=groq-key\n"
+        "GROQ_MODEL=groq-model\n",
+        encoding="utf-8",
+    )
+    client = fake_gemini[0]
+
+    def gemini_times_out(**kwargs: Any) -> object:
+        client.calls.append(kwargs)
+        raise TimeoutError("private remote detail")
+
+    groq_calls: list[dict[str, Any]] = []
+
+    def groq_post(url: str, **kwargs: Any) -> object:
+        groq_calls.append(kwargs)
+        content = json.dumps(client.payload)
+        return SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": content}}]},
+        )
+
+    client.interactions.create = gemini_times_out
+    monkeypatch.setattr("ai_quiz_generator.ai.groq_provider.httpx.post", groq_post)
+    responses = iter(
+        [
+            "1",
+            "Python",
+            *[q["correct_answer"] for q in sample_payload["questions"]],
+            "n",
+            "4",
+        ]
+    )
+    monkeypatch.setattr("builtins.input", lambda prompt: next(responses))
+
+    assert main([]) == 0
+
+    assert [call["model"] for call in client.calls] == [
+        "primary-model",
+        "fallback-model",
+    ]
+    assert [call["json"]["model"] for call in groq_calls] == ["groq-model"]
+    assert groq_calls[0]["headers"] == {"Authorization": "Bearer groq-key"}
+    output = capsys.readouterr().out
+    assert "then Groq groq-model" in output
+    assert "fallback-model failed: Gemini request timed out." in output
+    assert "Trying Groq groq-model" in output
+    assert "Final score: 10/10 (100%)" in output
+    assert "groq-key" not in output
 
 
 def test_invalid_quiz_retries_same_model_before_fallback(

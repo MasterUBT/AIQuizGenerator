@@ -1,4 +1,6 @@
 import json
+import threading
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -186,6 +188,30 @@ def test_public_sdk_error_code_is_translated() -> None:
         GeminiProvider(client=client).generate_quiz("Python", "topic")
 
     assert "secret-key" not in str(caught.value)
+
+
+class HangingInteractions:
+    def __init__(self) -> None:
+        self.release = threading.Event()
+
+    def create(self, **kwargs: Any) -> object:
+        self.release.wait(5)
+        return SimpleNamespace(output_text=json.dumps(valid_payload()))
+
+
+def test_slow_request_times_out_after_the_total_timeout() -> None:
+    interactions = HangingInteractions()
+    provider = GeminiProvider(client=make_client(interactions), timeout=0.05)
+
+    started = time.monotonic()
+    try:
+        with pytest.raises(AIProviderRequestError, match="timed out") as caught:
+            provider.generate_quiz("Python", "topic")
+    finally:
+        interactions.release.set()
+
+    assert time.monotonic() - started < 1
+    assert caught.value.retryable
 
 
 def test_wrapped_network_timeout_is_translated() -> None:

@@ -8,72 +8,21 @@ from typing import Any
 
 import httpx
 
+from ai_quiz_generator.ai.deadline import call_within_timeout
 from ai_quiz_generator.ai.provider import (
     AIProviderConfigurationError,
     AIProviderError,
     AIProviderRequestError,
     AIProviderResponseError,
 )
+from ai_quiz_generator.ai.quiz_request import (
+    QUIZ_RESPONSE_SCHEMA,
+    build_quiz_prompt,
+)
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_FALLBACK_MODEL = "gemini-3.6-flash"
 DEFAULT_TIMEOUT_SECONDS = 30.0
-
-
-QUIZ_RESPONSE_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "topic": {
-            "type": "string",
-            "description": "A concise title for the quiz topic.",
-        },
-        "questions": {
-            "type": "array",
-            "description": "Exactly ten multiple-choice questions.",
-            "minItems": 10,
-            "maxItems": 10,
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "integer", "minimum": 1},
-                    "text": {
-                        "type": "string",
-                        "description": "The question text.",
-                    },
-                    "options": {
-                        "type": "object",
-                        "properties": {
-                            "A": {"type": "string"},
-                            "B": {"type": "string"},
-                            "C": {"type": "string"},
-                            "D": {"type": "string"},
-                        },
-                        "required": ["A", "B", "C", "D"],
-                        "additionalProperties": False,
-                    },
-                    "correct_answer": {
-                        "type": "string",
-                        "enum": ["A", "B", "C", "D"],
-                    },
-                    "explanation": {
-                        "type": "string",
-                        "description": "A concise explanation of the correct answer.",
-                    },
-                },
-                "required": [
-                    "id",
-                    "text",
-                    "options",
-                    "correct_answer",
-                    "explanation",
-                ],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["topic", "questions"],
-    "additionalProperties": False,
-}
 
 
 class GeminiProvider:
@@ -100,24 +49,10 @@ class GeminiProvider:
         self._timeout = float(timeout)
 
     def generate_quiz(self, source: str, mode: str) -> Mapping[str, Any]:
-        prompt = self._build_prompt(source, mode)
+        prompt = build_quiz_prompt(source, mode)
 
         try:
-            response = self._client.interactions.create(
-                model=self._model,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": QUIZ_RESPONSE_SCHEMA,
-                },
-                generation_config={
-                    "thinking_level": "low",
-                    "max_output_tokens": 4096,
-                    "temperature": 0.3,
-                },
-                timeout=self._timeout,
-            )
+            response = self._create_within_timeout(prompt)
         except AIProviderError:
             raise
         except Exception as exc:
@@ -135,6 +70,27 @@ class GeminiProvider:
         if not isinstance(data, Mapping):
             raise AIProviderResponseError("Gemini response must be a JSON object")
         return data
+
+    def _create_within_timeout(self, prompt: str) -> Any:
+        return call_within_timeout(
+            lambda: self._client.interactions.create(
+                model=self._model,
+                input=prompt,
+                response_format={
+                    "type": "text",
+                    "mime_type": "application/json",
+                    "schema": QUIZ_RESPONSE_SCHEMA,
+                },
+                generation_config={
+                    "thinking_level": "low",
+                    "max_output_tokens": 4096,
+                    "temperature": 0.3,
+                },
+                timeout=self._timeout,
+            ),
+            self._timeout,
+            "Gemini",
+        )
 
     @staticmethod
     def _request_error(error: Exception) -> AIProviderRequestError:
@@ -193,19 +149,3 @@ class GeminiProvider:
             raise AIProviderConfigurationError(
                 "Gemini client could not be configured; set GEMINI_API_KEY"
             ) from exc
-
-    @staticmethod
-    def _build_prompt(source: str, mode: str) -> str:
-        if mode == "topic":
-            return (
-                "Create a clear, educational ten-question multiple-choice quiz "
-                f"about this topic: {source}\n"
-                "Use distinct questions, plausible distractors, and concise explanations."
-            )
-        if mode == "lecture":
-            return (
-                "Create a clear, educational ten-question multiple-choice quiz based "
-                "only on the lecture content below. Use distinct questions, plausible "
-                f"distractors, and concise explanations.\n\nLecture:\n{source}"
-            )
-        raise ValueError("mode must be 'topic' or 'lecture'")
