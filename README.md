@@ -59,6 +59,16 @@ GEMINI_API_KEY=your-key-here
 
 `.env` is listed in `.gitignore`, so your key stays on your computer. Never commit it or post it anywhere.
 
+#### Optional: Groq as a backup
+
+When Gemini is busy, the app tries a second Gemini model and then, if a Groq key is set, a free model on [Groq](https://groq.com). Each model gets 30 seconds. To turn it on, create a free key at [console.groq.com/keys](https://console.groq.com/keys) and add it to `.env`:
+
+```text
+GROQ_API_KEY=your-groq-key-here
+```
+
+Without it, the app uses Gemini only. Groq's free tier allows about 8,000 tokens per minute, so a very long lecture can be too big for it.
+
 ### 5. Start the app
 
 ```bash
@@ -80,7 +90,7 @@ python -m pytest -q
 ```text
 ai_quiz_generator/
 ├── domain/           Question, Quiz, QuizResult
-├── ai/               Gemini providers
+├── ai/               Gemini and Groq providers
 ├── services/         QuizGenerator, QuizSession, Scorer
 ├── infrastructure/   File input and review export
 ├── cli/              Terminal interface

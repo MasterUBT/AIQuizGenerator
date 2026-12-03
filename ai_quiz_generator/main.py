@@ -18,6 +18,7 @@ from ai_quiz_generator.ai.gemini_provider import (
     DEFAULT_TIMEOUT_SECONDS,
     GeminiProvider,
 )
+from ai_quiz_generator.ai.groq_provider import DEFAULT_GROQ_MODEL, GroqProvider
 from ai_quiz_generator.ai.provider import AIProvider, AIProviderConfigurationError
 from ai_quiz_generator.ai.retrying_provider import RetryingProvider
 from ai_quiz_generator.cli.terminal_ui import TerminalUI
@@ -36,6 +37,8 @@ class GeminiSettings:
     primary_model: str
     fallback_model: str | None
     timeout: float
+    groq_api_key: str | None = None
+    groq_model: str = DEFAULT_GROQ_MODEL
 
 
 def _gemini_settings(
@@ -93,6 +96,9 @@ def _gemini_settings(
             "GEMINI_TIMEOUT_SECONDS must be a positive number."
         )
 
+    groq_api_key = os.environ.get("GROQ_API_KEY", local.get("GROQ_API_KEY")) or ""
+    groq_model = os.environ.get("GROQ_MODEL", local.get("GROQ_MODEL")) or ""
+
     primary_model = model.strip()
     fallback_model = fallback_model.strip()
     return GeminiSettings(
@@ -100,6 +106,8 @@ def _gemini_settings(
         primary_model=primary_model,
         fallback_model=(fallback_model if fallback_model != primary_model else None),
         timeout=timeout,
+        groq_api_key=groq_api_key.strip() or None,
+        groq_model=groq_model.strip() or DEFAULT_GROQ_MODEL,
     )
 
 
@@ -159,6 +167,24 @@ def _build_live_provider(
         model_summary = f"{settings.primary_model}; fallback {settings.fallback_model}"
     else:
         model_summary = settings.primary_model
+
+    if settings.groq_api_key is not None:
+        groq_name = f"Groq {settings.groq_model}"
+        provider = FallbackAIProvider(
+            provider,
+            RetryingProvider(
+                GroqProvider(
+                    api_key=settings.groq_api_key,
+                    model=settings.groq_model,
+                    timeout=settings.timeout,
+                ),
+                validate=QuizGenerator.parse_quiz,
+            ),
+            primary_name=settings.fallback_model or settings.primary_model,
+            fallback_name=groq_name,
+            on_fallback=on_fallback,
+        )
+        model_summary = f"{model_summary}; then {groq_name}"
     return client, provider, model_summary
 
 
