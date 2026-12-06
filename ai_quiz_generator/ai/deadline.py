@@ -10,12 +10,7 @@ T = TypeVar("T")
 
 
 def call_within_timeout(call: Callable[[], T], timeout: float, name: str) -> T:
-    """Return ``call()``'s result, or raise ``TimeoutError`` after ``timeout`` seconds.
-
-    HTTP client timeouts limit the wait between chunks of data, so a slow
-    response that keeps sending data can run far longer. The call runs in a
-    daemon thread; on timeout it is abandoned and its result ignored.
-    """
+    """Return ``call()``'s result, or raise ``TimeoutError`` after ``timeout`` seconds in total."""
     outcome: dict[str, Any] = {}
 
     def run() -> None:

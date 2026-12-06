@@ -11,11 +11,7 @@ from ai_quiz_generator.domain.quiz_result import QuizResult
 
 
 class Scorer(ABC):
-    """Grade a quiz from a mapping of question IDs to chosen options.
-
-    Subclasses decide whether a single answer is correct; building the
-    ``QuizResult`` is shared so every scorer returns a consistent result.
-    """
+    """Grade a quiz; subclasses decide whether a single answer is correct."""
 
     def grade(self, quiz: Quiz, answers: Mapping[int, str]) -> QuizResult:
         """Unanswered questions count as wrong. Wrong question IDs follow quiz order."""

@@ -33,14 +33,7 @@ class SessionFinishedError(QuizSessionError):
 
 
 class QuizSession:
-    """Record one answer per question and grade the quiz when finished.
-
-    Choices are normalized by stripping whitespace and upper-casing, so " b "
-    is accepted as "B". Anything else outside A-D is rejected.
-
-    Grading is delegated to a ``Scorer``; ``ExactMatchScorer`` is used when
-    none is given.
-    """
+    """Record one answer (A-D) per question and grade the quiz with a ``Scorer``."""
 
     def __init__(self, quiz: Quiz, scorer: Scorer | None = None) -> None:
         if not isinstance(quiz, Quiz):
