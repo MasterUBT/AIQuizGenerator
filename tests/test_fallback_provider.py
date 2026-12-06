@@ -77,15 +77,26 @@ def test_invalid_model_response_calls_fallback() -> None:
     assert fallback.calls == [("Lecture", "lecture")]
 
 
-def test_non_retryable_request_failure_does_not_call_fallback() -> None:
-    error = AIProviderRequestError("invalid API key", retryable=False)
-    primary = StubProvider(error=error)
+@pytest.mark.parametrize("status", [401, 413])
+def test_non_retryable_request_failure_still_calls_fallback(status: int) -> None:
+    primary = StubProvider(
+        error=AIProviderRequestError("rejected", retryable=False, status_code=status)
+    )
     fallback = StubProvider()
 
-    with pytest.raises(AIProviderRequestError) as caught:
+    result = make_provider(primary, fallback).generate_quiz("Python", "topic")
+
+    assert result is fallback.payload
+    assert fallback.calls == [("Python", "topic")]
+
+
+def test_unexpected_error_is_not_hidden_by_fallback() -> None:
+    primary = StubProvider(error=RuntimeError("programming bug"))
+    fallback = StubProvider()
+
+    with pytest.raises(RuntimeError):
         make_provider(primary, fallback).generate_quiz("Python", "topic")
 
-    assert caught.value is error
     assert fallback.calls == []
 
 

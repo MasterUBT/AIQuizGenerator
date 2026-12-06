@@ -13,7 +13,7 @@ from ai_quiz_generator.ai.provider import (
 
 
 class FallbackAIProvider:
-    """Try a secondary provider after a retryable primary failure."""
+    """Try a secondary provider when the primary one fails for any reason."""
 
     def __init__(
         self,
@@ -33,11 +33,7 @@ class FallbackAIProvider:
     def generate_quiz(self, source: str, mode: str) -> Mapping[str, Any]:
         try:
             return self._primary.generate_quiz(source, mode)
-        except AIProviderRequestError as exc:
-            if not exc.retryable:
-                raise
-            reason = str(exc)
-        except AIProviderResponseError as exc:
+        except (AIProviderRequestError, AIProviderResponseError) as exc:
             reason = str(exc)
 
         if self._on_fallback is not None:

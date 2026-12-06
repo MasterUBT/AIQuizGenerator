@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 from dotenv import dotenv_values
 from google import genai
 from google.genai import types
@@ -32,7 +33,7 @@ DEFAULT_FIXTURE = PROJECT_ROOT / "tests" / "sample_quiz.json"
 
 
 @dataclass(frozen=True, slots=True)
-class GeminiSettings:
+class AISettings:
     api_key: str
     primary_model: str
     fallback_model: str | None
@@ -41,11 +42,11 @@ class GeminiSettings:
     groq_model: str = DEFAULT_GROQ_MODEL
 
 
-def _gemini_settings(
+def _ai_settings(
     model_override: str | None,
     fallback_model_override: str | None,
     timeout_override: float | None,
-) -> GeminiSettings:
+) -> AISettings:
     """Read local settings without replacing exported environment variables."""
     try:
         local = dotenv_values(ENV_FILE)
@@ -101,7 +102,7 @@ def _gemini_settings(
 
     primary_model = model.strip()
     fallback_model = fallback_model.strip()
-    return GeminiSettings(
+    return AISettings(
         api_key=api_key.strip(),
         primary_model=primary_model,
         fallback_model=(fallback_model if fallback_model != primary_model else None),
@@ -116,7 +117,7 @@ def _run_live(
     fallback_model_override: str | None,
     timeout_override: float | None,
 ) -> int:
-    settings = _gemini_settings(
+    settings = _ai_settings(
         model_override,
         fallback_model_override,
         timeout_override,
@@ -125,7 +126,7 @@ def _run_live(
 
     with client:
         print(
-            "Gemini mode: quizzes are generated from your topic or lecture. "
+            "Live mode: quizzes are generated from your topic or lecture. "
             f"Models: {model_summary}. Timeout: {settings.timeout:g}s each."
         )
         TerminalUI(QuizGenerator(provider), QuizExporter()).run()
@@ -133,15 +134,17 @@ def _run_live(
 
 
 def _build_live_provider(
-    settings: GeminiSettings,
+    settings: AISettings,
     on_fallback: Callable[[str], None] | None = None,
 ) -> tuple[Any, AIProvider, str]:
-    """Create one Gemini client and the configured provider chain."""
+    """Create the provider chain: Groq first (when its key is set), then Gemini."""
     try:
         client = genai.Client(
             api_key=settings.api_key,
             http_options=types.HttpOptions(
-                retry_options=types.HttpRetryOptions(attempts=1)
+                retry_options=types.HttpRetryOptions(attempts=1),
+                # IPv4 only: some routers drop IPv6 and every request stalls ~45s.
+                client_args={"transport": httpx.HTTPTransport(local_address="0.0.0.0")},
             ),
         )
     except Exception as exc:
@@ -171,7 +174,6 @@ def _build_live_provider(
     if settings.groq_api_key is not None:
         groq_name = f"Groq {settings.groq_model}"
         provider = FallbackAIProvider(
-            provider,
             RetryingProvider(
                 GroqProvider(
                     api_key=settings.groq_api_key,
@@ -180,18 +182,19 @@ def _build_live_provider(
                 ),
                 validate=QuizGenerator.parse_quiz,
             ),
-            primary_name=settings.fallback_model or settings.primary_model,
-            fallback_name=groq_name,
+            provider,
+            primary_name=groq_name,
+            fallback_name=settings.primary_model,
             on_fallback=on_fallback,
         )
-        model_summary = f"{model_summary}; then {groq_name}"
+        model_summary = f"{groq_name}; then {model_summary}"
     return client, provider, model_summary
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Use Gemini by default, with explicit offline practice options."""
+    """Use the live AI chain by default, with explicit offline practice options."""
     parser = argparse.ArgumentParser(
-        description="Generate and take a quiz with Gemini."
+        description="Generate and take a quiz with AI (Groq first, then Gemini)."
     )
     offline = parser.add_mutually_exclusive_group()
     offline.add_argument(

@@ -33,7 +33,7 @@ class GroqProvider:
         api_key: str,
         model: str = DEFAULT_GROQ_MODEL,
         timeout: float = 30.0,
-        http: Any = httpx,
+        http: Any | None = None,
     ) -> None:
         if not isinstance(api_key, str) or not api_key.strip():
             raise AIProviderConfigurationError("Groq API key must be a nonempty string")
@@ -49,7 +49,10 @@ class GroqProvider:
         self._api_key = api_key.strip()
         self._model = model.strip()
         self._timeout = float(timeout)
-        self._http = http
+        # IPv4 only: some routers drop IPv6 and every request stalls ~45s.
+        self._http = http or httpx.Client(
+            transport=httpx.HTTPTransport(local_address="0.0.0.0")
+        )
 
     def generate_quiz(self, source: str, mode: str) -> Mapping[str, Any]:
         prompt = build_quiz_prompt(source, mode)
@@ -113,7 +116,7 @@ class GroqProvider:
             403: "Groq denied access. Check the key's permissions.",
             404: "The Groq model was not found. Check GROQ_MODEL.",
             408: "Groq request timed out. Please try again later.",
-            413: "The lecture is too long for Groq's free tier. Try a shorter lecture.",
+            413: "The lecture is too long for Groq's free tier.",
             429: "Groq rate limit reached. Wait a minute and try again.",
         }
         if status in messages:
