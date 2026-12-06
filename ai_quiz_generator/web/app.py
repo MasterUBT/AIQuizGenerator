@@ -20,7 +20,7 @@ from flask import (
 
 from ai_quiz_generator.ai.provider import AIProvider
 from ai_quiz_generator.infrastructure.quiz_exporter import QuizExporter
-from ai_quiz_generator.main import _build_live_provider, _gemini_settings
+from ai_quiz_generator.main import _build_live_provider, _ai_settings
 from ai_quiz_generator.services.quiz_generator import (
     InvalidGenerationRequestError,
     QuizGenerationError,
@@ -54,16 +54,16 @@ def create_app(
     )
 
     if provider is None:
-        settings = _gemini_settings(None, None, None)
+        settings = _ai_settings(None, None, None)
         client, provider, model_summary = _build_live_provider(
             settings,
             lambda message: flash(message, "warning"),
         )
-        app.extensions["gemini_client"] = client
-        app.extensions["gemini_model_summary"] = model_summary
+        app.extensions["ai_client"] = client
+        app.extensions["model_summary"] = model_summary
         atexit.register(client.close)
     else:
-        app.extensions["gemini_model_summary"] = "test provider"
+        app.extensions["model_summary"] = "test provider"
 
     generator = QuizGenerator(provider)
     exporter = QuizExporter()

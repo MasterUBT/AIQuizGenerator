@@ -8,7 +8,7 @@ DEPENDENCY_STAMP := $(VENV)/.requirements-installed
 help:
 	@echo "Development commands:"
 	@echo "  make setup           Create .venv and install dependencies"
-	@echo "  make run             Generate a quiz with Gemini"
+	@echo "  make run             Generate a quiz with AI"
 	@echo "  make web             Start the local browser interface"
 	@echo "  make practice        Start the offline sample quiz"
 	@echo "  make test            Run all tests"

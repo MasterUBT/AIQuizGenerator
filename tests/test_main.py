@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Self
 
+import httpx
 import pytest
 
 from ai_quiz_generator.ai.provider import AIProviderConfigurationError
@@ -185,7 +186,8 @@ def test_live_assembly_uses_user_input_and_exports_generated_quiz(
     if mode != "topic":
         assert "only on the lecture content" in client.calls[0]["input"]
     assert client.closed
-    assert "Gemini mode:" in output
+    assert isinstance(client.http_options.client_args["transport"], httpx.HTTPTransport)
+    assert "Live mode:" in output
     assert "Practice mode:" not in output
     assert "Quiz: Generated quiz" in output
     assert "Final score: 9/10 (90%)" in output
@@ -388,7 +390,7 @@ def test_retryable_primary_failure_uses_fallback_model(
     assert "private remote detail" not in output
 
 
-def test_groq_is_used_after_both_gemini_models_fail(
+def test_groq_is_tried_first_and_gemini_takes_over_when_it_fails(
     sample_payload: dict[str, Any],
     isolate_local_configuration: Path,
     fake_gemini: tuple[FakeGeminiClient, list[str]],
@@ -404,23 +406,23 @@ def test_groq_is_used_after_both_gemini_models_fail(
         encoding="utf-8",
     )
     client = fake_gemini[0]
-
-    def gemini_times_out(**kwargs: Any) -> object:
-        client.calls.append(kwargs)
-        raise TimeoutError("private remote detail")
-
     groq_calls: list[dict[str, Any]] = []
 
     def groq_post(url: str, **kwargs: Any) -> object:
         groq_calls.append(kwargs)
         content = json.dumps(client.payload)
         return SimpleNamespace(
-            status_code=200,
+            status_code=503,
             json=lambda: {"choices": [{"message": {"content": content}}]},
         )
 
-    client.interactions.create = gemini_times_out
-    monkeypatch.setattr("ai_quiz_generator.ai.groq_provider.httpx.post", groq_post)
+    groq_clients: list[dict[str, Any]] = []
+
+    def groq_client(**kwargs: Any) -> object:
+        groq_clients.append(kwargs)
+        return SimpleNamespace(post=groq_post)
+
+    monkeypatch.setattr("ai_quiz_generator.ai.groq_provider.httpx.Client", groq_client)
     responses = iter(
         [
             "1",
@@ -434,16 +436,14 @@ def test_groq_is_used_after_both_gemini_models_fail(
 
     assert main([]) == 0
 
-    assert [call["model"] for call in client.calls] == [
-        "primary-model",
-        "fallback-model",
-    ]
     assert [call["json"]["model"] for call in groq_calls] == ["groq-model"]
+    assert isinstance(groq_clients[0]["transport"], httpx.HTTPTransport)
+    assert [call["model"] for call in client.calls] == ["primary-model"]
     assert groq_calls[0]["headers"] == {"Authorization": "Bearer groq-key"}
     output = capsys.readouterr().out
-    assert "then Groq groq-model" in output
-    assert "fallback-model failed: Gemini request timed out." in output
-    assert "Trying Groq groq-model" in output
+    assert "Models: Groq groq-model; then primary-model; fallback fallback-model." in output
+    assert "Groq groq-model failed: Groq is temporarily unavailable." in output
+    assert "Trying primary-model" in output
     assert "Final score: 10/10 (100%)" in output
     assert "groq-key" not in output
 

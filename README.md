@@ -1,6 +1,16 @@
 # AI Quiz Generator
 
-A Python application that generates multiple-choice quizzes with the Google Gemini API. Enter a topic, paste lecture notes, or load a `.txt` file, answer ten questions in the terminal or browser, and get your score with a review of incorrect answers.
+A Python application that generates multiple-choice quizzes with AI. Enter a topic, paste lecture notes, or load a `.txt` file, answer ten questions in the terminal or browser, and get your score with a review of incorrect answers.
+
+## How quizzes are generated
+
+The app asks three AI models in order and uses the first one that returns a valid quiz:
+
+1. **Groq** — OpenAI's open model `openai/gpt-oss-120b`, hosted on [Groq](https://groq.com). Fast (about 3 seconds) and reliable in the evening.
+2. **Google Gemini** `gemini-3.5-flash-lite`
+3. **Google Gemini** `gemini-3.6-flash`
+
+Each model gets 30 seconds before the app moves on to the next one. Groq is first because Gemini is often overloaded in the evening (US daytime). Groq is optional: without a Groq key, the app uses the two Gemini models only.
 
 ## Run locally
 
@@ -35,14 +45,21 @@ When the environment is active, `(.venv)` appears at the start of the prompt. Ac
 
 On macOS/Linux, `make setup` does this step for you.
 
-### 3. Get a Gemini API key
+### 3. Get the API keys
+
+Both are free; the free tiers are enough for this project.
+
+**Groq** (recommended, used first):
+
+1. Go to [console.groq.com/keys](https://console.groq.com/keys) and sign in.
+2. Click **Create API Key** and copy the key. It is only shown once.
+
+**Google Gemini** (required, used when Groq fails):
 
 1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account.
 2. Click **Create API key** and copy the key.
 
-The free tier is enough for this project.
-
-### 4. Add the key to a `.env` file
+### 4. Add the keys to a `.env` file
 
 Create `.env` from the example file:
 
@@ -51,23 +68,16 @@ copy .env.example .env    # Windows
 cp .env.example .env      # macOS/Linux
 ```
 
-Open `.env` and paste your key after the equals sign, with no quotes or spaces:
+Open `.env` and paste your keys after the equals signs, with no quotes or spaces:
 
 ```text
-GEMINI_API_KEY=your-key-here
-```
-
-`.env` is listed in `.gitignore`, so your key stays on your computer. Never commit it or post it anywhere.
-
-#### Optional: Groq as a backup
-
-When Gemini is busy, the app tries a second Gemini model and then, if a Groq key is set, a free model on [Groq](https://groq.com). Each model gets 30 seconds. To turn it on, create a free key at [console.groq.com/keys](https://console.groq.com/keys) and add it to `.env`:
-
-```text
+GEMINI_API_KEY=your-gemini-key-here
 GROQ_API_KEY=your-groq-key-here
 ```
 
-Without it, the app uses Gemini only. Groq's free tier allows about 8,000 tokens per minute, so a very long lecture can be too big for it.
+`.env` is listed in `.gitignore`, so your keys stay on your computer. Never commit them or post them anywhere.
+
+Groq's free tier allows about 8,000 tokens per minute (about 4 quizzes). When that limit is reached, or a lecture is too long for Groq, the app moves on to Gemini.
 
 ### 5. Start the app
 
@@ -79,20 +89,48 @@ python -m ai_quiz_generator.main --practice   # sample quiz, no API key needed
 
 On macOS/Linux you can use `make web`, `make run` or `make practice` instead. Press `Ctrl+C` in the terminal to stop the app.
 
+## Using the app
+
+1. Choose a source: type a **topic**, **paste lecture notes**, or upload a **`.txt` file** (UTF-8, up to 1 MB).
+2. Answer the ten questions (A–D). In the terminal, type `/cancel` to go back to the menu.
+3. See your score. The browser also explains every answer.
+4. Save a review of your wrong answers, with explanations, as a `.txt` file: the **Download review** button in the browser, or an export path in the terminal. The terminal never overwrites an existing file.
+
+If a model is slow or fails, the app shows a short note and moves on to the next one.
+
 ## Tests
 
 ```bash
 python -m pytest -q
 ```
 
+The tests use fake AI clients, so they run offline and need no API keys.
+
 ## Project structure
 
 ```text
 ai_quiz_generator/
-├── domain/           Question, Quiz, QuizResult
-├── ai/               Gemini and Groq providers
-├── services/         QuizGenerator, QuizSession, Scorer
-├── infrastructure/   File input and review export
-├── cli/              Terminal interface
-└── web/              Flask web interface
+├── domain/              Validated, immutable data classes
+│   ├── question.py      Question: text, options A–D, correct answer, explanation
+│   ├── quiz.py          Quiz: a topic and exactly ten questions
+│   └── quiz_result.py   QuizResult: score, answers, wrong question IDs
+├── ai/                  AI providers behind one AIProvider interface
+│   ├── provider.py      AIProvider protocol and error types
+│   ├── groq_provider.py     Groq (tried first)
+│   ├── gemini_provider.py   Google Gemini
+│   ├── fallback_provider.py Tries the next provider when one fails
+│   ├── retrying_provider.py Asks the same model again for an invalid quiz
+│   ├── quiz_request.py  Prompt and JSON schema shared by all providers
+│   └── deadline.py      30-second limit per request
+├── services/
+│   ├── quiz_generator.py    Turns AI output into a validated Quiz
+│   ├── quiz_session.py      Records answers and finishes the quiz
+│   └── scoring.py           Scorer (abstract) and ExactMatchScorer
+├── infrastructure/
+│   ├── input_reader.py      Reads lecture .txt files
+│   ├── quiz_exporter.py     Writes the review of wrong answers
+│   └── fixture_provider.py  Sample quiz for --practice
+├── cli/terminal_ui.py   Terminal interface
+├── web/                 Flask browser interface (app.py, templates, static)
+└── main.py              Reads .env and builds the provider chain
 ```
